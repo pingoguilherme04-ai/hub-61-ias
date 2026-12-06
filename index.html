@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Diretório interativo das 61 ferramentas de IA.">
+  <title>Hub das 61 IAs — Chat Interativo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-dark: #0f1117;
+      --bg-panel: #181b24;
+      --bg-card: #222634;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border: #2e3345;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    button, input { font: inherit; }
+    .sidebar {
+      width: 340px;
+      flex: 0 0 340px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .sidebar h2 { font-size: 1.1rem; margin: 0 0 4px; color: #fff; }
+    .sidebar p { font-size: .8rem; color: var(--text-muted); margin: 0 0 12px; }
+    .search-box, .input-area input {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg-dark);
+      color: #fff; outline: none;
+    }
+    .search-box { margin-bottom: 12px; }
+    .search-box:focus, .input-area input:focus { border-color: var(--accent); }
+    .ai-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .ai-item {
+      width: 100%; text-align: left; color: inherit; background: var(--bg-card);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; display: flex;
+      justify-content: space-between; align-items: center; gap: 8px;
+      transition: background .2s, border-color .2s; border: 1px solid transparent;
+    }
+    .ai-item:hover, .ai-item:focus-visible { border-color: var(--accent); background: #282d3e; outline: none; }
+    .ai-info { display: flex; flex-direction: column; min-width: 0; }
+    .ai-name { font-size: .82rem; color: #fff; font-weight: 600; }
+    .ai-handle { color: #818cf8; font-size: .78rem; }
+    .ai-cat { font-size: .7rem; color: var(--text-muted); background: var(--bg-dark); padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+    .empty-state { color: var(--text-muted); padding: 12px; font-size: .9rem; }
+    .chat-container { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100vh; }
+    .chat-header {
+      padding: 16px 24px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .chat-header h1 { font-size: 1.15rem; margin: 0; }
+    .badge { background: rgba(99,102,241,.2); color: #a5b4fc; padding: 4px 10px; border-radius: 20px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+    .notice { margin: 16px 24px 0; padding: 10px 12px; border: 1px solid #66531f; background: #2c2618; color: #f4d78a; border-radius: 8px; font-size: .82rem; line-height: 1.45; }
+    .messages { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    .msg { max-width: min(75%, 760px); padding: 12px 16px; border-radius: 12px; line-height: 1.5; font-size: .95rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 2px; }
+    .msg.bot { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
+    .bot-tag { display: block; font-weight: 700; color: #818cf8; margin-bottom: 4px; font-size: .85rem; }
+    .input-area { padding: 16px 24px; background: var(--bg-panel); border-top: 1px solid var(--border); display: flex; gap: 12px; }
+    .input-area input { flex: 1; min-width: 0; padding: 12px 16px; border-radius: 10px; font-size: .95rem; }
+    .input-area button { background: var(--accent); color: #fff; border: 0; padding: 0 24px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .input-area button:hover { background: var(--accent-hover); }
+    .input-area button:focus-visible, .input-area input:focus-visible, .search-box:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; flex: 0 0 35vh; height: 35vh; min-height: 220px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .chat-container { height: 65vh; min-height: 360px; }
+      .notice { margin: 12px 16px 0; }
+      .messages { padding: 16px; }
+      .chat-header, .input-area { padding: 12px 16px; }
+      .msg { max-width: 90%; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Diretório de IAs">
+    <h2>Diretório das 61 IAs</h2>
+    <p>Clique em uma IA para inserir sua menção no chat.</p>
+    <label class="sr-only" for="searchInput">Buscar no diretório</label>
+    <input type="search" id="searchInput" class="search-box" placeholder="Buscar nome, @ ou categoria..." autocomplete="off">
+    <div class="ai-list" id="aiList"></div>
+  </aside>
+
+  <main class="chat-container">
+    <header class="chat-header">
+      <h1>Hub Interativo — 61 IAs</h1>
+      <span class="badge" id="countBadge">61 no diretório</span>
+    </header>
+    <div class="notice" role="status">Este protótipo organiza as 61 ferramentas e permite testar a interface. Ele ainda não está conectado às APIs desses provedores; respostas reais exigem integrações e credenciais configuradas com segurança no servidor.</div>
+    <div class="messages" id="messages" aria-live="polite" aria-label="Conversa">
+      <div class="msg bot">
+        <span class="bot-tag">[@Sistema]</span>
+        <div>Olá! As 61 ferramentas estão listadas neste diretório. Selecione uma ou digite um @ para testar o fluxo. <strong>As respostas neste protótipo são demonstrações, não respostas geradas por essas IAs.</strong></div>
+      </div>
+    </div>
+    <form class="input-area" id="chatForm">
+      <label class="sr-only" for="userInput">Sua mensagem</label>
+      <input type="text" id="userInput" placeholder="Ex: @ChatGPTapp me ajude com um texto..." autocomplete="off" required>
+      <button type="submit">Enviar</button>
+    </form>
+  </main>
+
+  <script>
+    const aiDirectory = [
+      { name: "Tess AI", handle: "@pareto.io", cat: "Plataforma" },
+      { name: "DeepSeek", handle: "@deepseek_ai", cat: "LLM/Código" },
+      { name: "TextCortex", handle: "@textcortex", cat: "Texto" },
+      { name: "Writesonic", handle: "@writesonic", cat: "Texto" },
+      { name: "Copy AI", handle: "@copy_ai", cat: "Texto" },
+      { name: "Simplified", handle: "@simplified_hq", cat: "Conteúdo" },
+      { name: "You.com", handle: "@YouSearchEngine", cat: "Busca" },
+      { name: "Scalenut", handle: "@scalenut_ai", cat: "SEO" },
+      { name: "Ai Writer", handle: "@aiwriterapp", cat: "Texto" },
+      { name: "Koala Writer", handle: "@koalawriter", cat: "Texto" },
+      { name: "Anyword", handle: "@anyword_ai", cat: "Copy" },
+      { name: "Rytr", handle: "@rytr_me", cat: "Texto" },
+      { name: "ChatGPT", handle: "@ChatGPTapp", cat: "LLM" },
+      { name: "Google Gemini", handle: "@GeminiApp", cat: "LLM" },
+      { name: "Claude AI", handle: "@claudeai", cat: "LLM" },
+      { name: "Llama AI", handle: "@AIatMeta", cat: "LLM" },
+      { name: "Mistral", handle: "@MistralAI", cat: "LLM" },
+      { name: "YouChat", handle: "@YouSearchEngine", cat: "Chatbot" },
+      { name: "Cohere", handle: "@cohere", cat: "LLM" },
+      { name: "Ideogram", handle: "@ideogram_ai", cat: "Imagem" },
+      { name: "Google Imagen", handle: "@GoogleDeepMind", cat: "Imagem" },
+      { name: "Flux AI", handle: "@bfl_ml", cat: "Imagem" },
+      { name: "DALL-E 3", handle: "@OpenAI", cat: "Imagem" },
+      { name: "Leonardo AI", handle: "@LeonardoAi_", cat: "Imagem" },
+      { name: "Midjourney", handle: "@midjourney", cat: "Imagem" },
+      { name: "Adobe Firefly", handle: "@AdobeFirefly", cat: "Imagem" },
+      { name: "Playground AI", handle: "@playground_ai", cat: "Imagem" },
+      { name: "StarryAI", handle: "@get_starryai", cat: "Imagem" },
+      { name: "Craiyon", handle: "@craiyonAI", cat: "Imagem" },
+      { name: "Stable Diffusion", handle: "@StabilityAI", cat: "Imagem" },
+      { name: "NightCafe", handle: "@NightcafeStudio", cat: "Imagem" },
+      { name: "Lexica", handle: "@lexicaart", cat: "Imagem" },
+      { name: "Microsoft Bing", handle: "@bing", cat: "Imagem" },
+      { name: "Dream By Wombo", handle: "@WOMBO", cat: "Imagem" },
+      { name: "ElevenLabs", handle: "@elevenlabsio", cat: "Voz" },
+      { name: "Whisper", handle: "@OpenAI", cat: "Áudio" },
+      { name: "Google TTS", handle: "@googlecloud", cat: "Voz" },
+      { name: "Lovo", handle: "@lovolabs", cat: "Voz" },
+      { name: "Murf.ai", handle: "@murf_ai", cat: "Voz" },
+      { name: "Listnr", handle: "@listnr_fm", cat: "Áudio" },
+      { name: "NaturalReaders", handle: "@NaturalReader", cat: "Áudio" },
+      { name: "PlayHT", handle: "@play_ht", cat: "Voz" },
+      { name: "Runway AI", handle: "@runwayml", cat: "Vídeo" },
+      { name: "Luma AI", handle: "@LumaLabsAI", cat: "Vídeo" },
+      { name: "Sora", handle: "@OpenAI", cat: "Vídeo" },
+      { name: "Synthesia AI", handle: "@synthesiaIO", cat: "Vídeo" },
+      { name: "Hotshot", handle: "@hotshot_co", cat: "Vídeo" },
+      { name: "Mochi 1", handle: "@genmoai", cat: "Vídeo" },
+      { name: "Vidnoz AI", handle: "@vidnoz_official", cat: "Vídeo" },
+      { name: "FlexClip", handle: "@FlexClip", cat: "Vídeo" },
+      { name: "Fliki", handle: "@fliki_ai", cat: "Vídeo" },
+      { name: "Deepbrain AI", handle: "@DeepBrainAI", cat: "Vídeo" },
+      { name: "Pika", handle: "@pika_labs", cat: "Vídeo" },
+      { name: "Stable Video", handle: "@StabilityAI", cat: "Vídeo" },
+      { name: "Tabnine", handle: "@tabnine", cat: "Código" },
+      { name: "GitHub Copilot", handle: "@github", cat: "Código" },
+      { name: "Codiga", handle: "@getcodiga", cat: "Código" },
+      { name: "OpenAI Codex", handle: "@OpenAI", cat: "Código" },
+      { name: "CodeWP", handle: "@codewpai", cat: "Código" },
+      { name: "CodeWhisperer", handle: "@awscloud", cat: "Código" },
+      { name: "Replit Ghostwriter", handle: "@Replit", cat: "Código" }
+    ];
+
+    const aiListEl = document.getElementById("aiList");
+    const searchInput = document.getElementById("searchInput");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const messagesEl = document.getElementById("messages");
+
+    function renderList(filter = "") {
+      const query = filter.trim().toLocaleLowerCase("pt-BR");
+      const filtered = aiDirectory.filter(ai =>
+        `${ai.name} ${ai.handle} ${ai.cat}`.toLocaleLowerCase("pt-BR").includes(query)
+      );
+      aiListEl.replaceChildren();
+      document.getElementById("countBadge").textContent = `${filtered.length} de ${aiDirectory.length} no diretório`;
+      if (!filtered.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-state";
+        empty.textContent = "Nenhuma IA encontrada.";
+        aiListEl.appendChild(empty);
+        return;
+      }
+      filtered.forEach(ai => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ai-item";
+        const info = document.createElement("span");
+        info.className = "ai-info";
+        const name = document.createElement("span");
+        name.className = "ai-name";
+        name.textContent = ai.name;
+        const handle = document.createElement("span");
+        handle.className = "ai-handle";
+        handle.textContent = ai.handle;
+        const category = document.createElement("span");
+        category.className = "ai-cat";
+        category.textContent = ai.cat;
+        info.append(name, handle);
+        button.append(info, category);
+        button.addEventListener("click", () => {
+          userInput.value = `${ai.handle} ${userInput.value}`.trim();
+          userInput.focus();
+        });
+        aiListEl.appendChild(button);
+      });
+    }
+
+    function addMessage(sender, text, isUser = false) {
+      const message = document.createElement("div");
+      message.className = `msg ${isUser ? "user" : "bot"}`;
+      if (!isUser) {
+        const tag = document.createElement("span");
+        tag.className = "bot-tag";
+        tag.textContent = `[${sender}]`;
+        message.appendChild(tag);
+      }
+      const content = document.createElement("div");
+      content.textContent = text;
+      message.appendChild(content);
+      messagesEl.appendChild(message);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function findMention(text) {
+      const normalized = text.toLocaleLowerCase("pt-BR");
+      return aiDirectory.find(ai => normalized.includes(ai.handle.toLocaleLowerCase("pt-BR")));
+    }
+
+    function showDemoReply(userText) {
+      const selected = findMention(userText);
+      window.setTimeout(() => {
+        if (selected) {
+          addMessage(`${selected.name} — demonstração`, `A menção ${selected.handle} foi reconhecida. Esta é apenas uma demonstração da interface: nenhuma solicitação foi enviada à ${selected.name}. Para receber respostas reais, é preciso configurar a integração oficial do provedor no servidor.`);
+        } else {
+          addMessage("Sistema — demonstração", "Mensagem recebida. Para encaminhá-la a uma IA, mencione o @ desejado e configure a integração segura com a API correspondente.");
+        }
+      }, 250);
+    }
+
+    searchInput.addEventListener("input", event => renderList(event.target.value));
+    chatForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const text = userInput.value.trim();
+      if (!text) return;
+      addMessage("Você", text, true);
+      userInput.value = "";
+      showDemoReply(text);
+    });
+
+    renderList();
+  </script>
+</body>
+</html>
